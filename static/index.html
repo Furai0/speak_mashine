@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Speak — English Practice</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #171a23;
+    --panel2: #1f2430;
+    --border: #2a3040;
+    --text: #eef1f7;
+    --muted: #8b95a7;
+    --accent: #4f7cff;
+    --accent-hover: #3d68e8;
+    --danger: #e5484d;
+    --user-bg: #27418a;
+    --asst-bg: #1e2330;
+    --fb-bg: #16211b;
+    --fb-border: #2a4a36;
+    --fb-title: #7ee09b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+
+  /* Login */
+  #loginView {
+    display: none; flex: 1; align-items: center; justify-content: center; padding: 20px;
+  }
+  .login-card {
+    width: 100%; max-width: 360px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .login-card h1 { font-size: 22px; text-align: center; }
+  .login-card p { font-size: 13px; color: var(--muted); text-align: center; }
+  input, select, button {
+    font-family: inherit; font-size: 15px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--panel2); color: var(--text); padding: 10px 12px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  button { cursor: pointer; background: var(--accent); border-color: transparent; font-weight: 600; transition: .15s; }
+  button:hover { background: var(--accent-hover); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-ghost { background: var(--panel2); border-color: var(--border); font-weight: 500; }
+  .btn-ghost:hover { background: #293040; }
+  .err { color: #ff7b7b; font-size: 13px; min-height: 18px; text-align: center; }
+
+  /* Main App */
+  #appView { display: none; flex-direction: column; height: 100%; max-width: 1280px; width: 100%; margin: 0 auto; }
+  header {
+    padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .brand { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1; justify-content: flex-end; }
+  .controls select { padding: 7px 9px; font-size: 13px; max-width: 210px; }
+  .controls button { padding: 7px 10px; font-size: 13px; }
+  #fbToggleBtn { display: none; background: var(--fb-bg); border-color: var(--fb-border); color: var(--fb-title); }
+
+  /* Two-column workspace */
+  .workspace {
+    flex: 1; display: flex; min-height: 0; position: relative;
+  }
+  .chat-col {
+    flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  }
+  .fb-col {
+    width: 350px; flex-shrink: 0; background: var(--panel); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .fb-header {
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-weight: 700; font-size: 14px; color: var(--fb-title);
+  }
+  #fbCloseBtn { display: none; padding: 4px 10px; font-size: 12px; }
+  #feedbackList {
+    flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .fb-empty {
+    margin: auto; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.5; padding: 16px;
+  }
+  .fb-card {
+    border-radius: 12px; padding: 11px 13px; font-size: 13.5px; line-height: 1.5;
+    white-space: pre-wrap; word-wrap: break-word; border: 1px solid var(--border);
+  }
+  .fb-card.ok {
+    background: #15241c; border-color: #2e5d40; color: #d5ecdc;
+  }
+  .fb-card.has-err {
+    background: #21252f; border-color: #3c4354; color: #dde2ec;
+  }
+  .fb-badge {
+    font-size: 11.5px; font-weight: 700; margin-bottom: 6px; letter-spacing: 0.02em;
+  }
+  .fb-card.ok .fb-badge { color: #7ee09b; }
+  .fb-card.has-err .fb-badge { color: #9aa5b8; }
+  .fb-quote {
+    font-size: 12.5px; color: #9aa5b8; border-left: 2px solid #485266;
+    padding-left: 8px; margin-bottom: 8px; font-style: italic;
+  }
+  .fb-card.ok .fb-quote { color: #8fb89d; border-left-color: #2e5d40; }
+  .fb-corrected {
+    margin-top: 8px; padding: 7px 10px; border-radius: 8px;
+    background: rgba(126, 224, 155, 0.10); border: 1px solid rgba(126, 224, 155, 0.28);
+    color: #d6f5df; font-size: 13px;
+  }
+  .fb-corrected b { color: #7ee09b; }
+  .stop-btn {
+    padding: 4px 10px; font-size: 12px; border-radius: 8px;
+    background: #3a262c; color: #ffb4b8; border: 1px solid #5c343d;
+  }
+  .stop-btn:hover { background: #4d2f38; }
+  .mistake {
+    text-decoration: underline wavy #ff6b6b;
+    text-underline-offset: 3px;
+    background: rgba(255, 107, 107, 0.14);
+    border-radius: 3px;
+    padding: 0 2px;
+    cursor: help;
+  }
+
+  /* Messages */
+  #messages {
+    flex: 1; overflow-y: auto; padding: 16px 14px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .empty-hint {
+    margin: auto; text-align: center; color: var(--muted); max-width: 400px; line-height: 1.5; font-size: 14px;
+  }
+  .msg {
+    max-width: 82%; padding: 12px 14px; border-radius: 14px; line-height: 1.5; font-size: 15px;
+    white-space: pre-wrap; word-wrap: break-word;
+  }
+  .msg.user { align-self: flex-end; background: var(--user-bg); border-bottom-right-radius: 4px; }
+  .msg.assistant { align-self: flex-start; background: var(--asst-bg); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .msg-footer {
+    margin-top: 8px; display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted);
+  }
+  .play-btn {
+    padding: 4px 10px; font-size: 12px; border-radius: 8px; background: #2a3348; color: var(--text);
+  }
+  .play-btn:hover { background: #36415c; }
+  .retry-btn {
+    padding: 3px 9px; font-size: 12px; border-radius: 8px;
+    background: rgba(255,255,255,0.12); color: #dce6ff; border: 1px solid rgba(255,255,255,0.18);
+  }
+  .retry-btn:hover { background: rgba(255,255,255,0.22); }
+  #retryBanner {
+    display: none; padding: 9px 12px; background: #1e2330; border: 1px solid #3c4866;
+    border-radius: 10px; font-size: 13px; color: #dbe4f5; line-height: 1.45;
+    position: relative;
+  }
+  #retryBanner.visible { display: block; }
+  #retryBannerClose {
+    position: absolute; top: 6px; right: 8px; padding: 2px 7px; font-size: 12px;
+  }
+
+  /* Processing stage bar */
+  #stagePanel {
+    display: none; padding: 8px 12px; background: #141824; border: 1px solid var(--border);
+    border-radius: 10px; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  #stagePanel.visible { display: flex; }
+  .stage-left { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); font-weight: 500; }
+  .spinner {
+    width: 15px; height: 15px; border: 2px solid #394460; border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .stage-steps { display: flex; gap: 6px; font-size: 12px; }
+  .step-pill {
+    padding: 3px 8px; border-radius: 999px; background: var(--panel2); color: var(--muted);
+    border: 1px solid var(--border); transition: .2s;
+  }
+  .step-pill.active { background: rgba(79,124,255,0.2); border-color: var(--accent); color: #b8cdff; font-weight: 600; }
+  .step-pill.done { background: rgba(126,224,155,0.14); border-color: var(--fb-border); color: var(--fb-title); }
+
+  footer {
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: var(--panel); border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 8px; flex-shrink: 0;
+  }
+  #statusBar {
+    font-size: 13px; color: #ff8e8e; text-align: center; min-height: 0;
+  }
+  .voice-row { display: flex; gap: 8px; align-items: center; }
+  #micBtn {
+    flex: 1; padding: 14px; font-size: 16px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  #micBtn.recording { background: var(--danger); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.78; } }
+
+  .text-row { display: flex; gap: 8px; }
+  #textInput { flex: 1; padding: 10px 12px; font-size: 14px; }
+  #sendBtn { padding: 10px 16px; font-size: 14px; }
+
+  /* Mobile responsive: feedback panel becomes slide-over drawer */
+  @media (max-width: 680px) {
+    #fbToggleBtn { display: inline-flex; align-items: center; gap: 4px; }
+    #fbCloseBtn { display: inline-block; }
+    .fb-col {
+      position: fixed; top: 0; right: 0; bottom: 0; width: min(88vw, 360px);
+      z-index: 50; transform: translateX(100%); transition: transform .22s ease;
+      box-shadow: -8px 0 24px rgba(0,0,0,0.5);
+    }
+    .fb-col.open { transform: translateX(0); }
+    .msg { max-width: 90%; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loginView">
+  <div class="login-card">
+    <h1>🎙️ Speak</h1>
+    <p>Личный тренажёр разговорного английского</p>
+    <input id="pwInput" type="password" placeholder="Пароль" autocomplete="current-password" />
+    <button id="loginBtn">Войти</button>
+    <div id="loginErr" class="err"></div>
+  </div>
+</div>
+
+<div id="appView">
+  <header>
+    <div class="brand">🎙️ Speak</div>
+    <div class="controls">
+      <select id="chatSelect" title="История чатов"></select>
+      <select id="modeSelect" title="Режим / системный промпт"></select>
+      <select id="voiceSelect" title="Голос"></select>
+      <button id="fbToggleBtn" class="btn-ghost" title="Разбор речи">📝 Feedback (0)</button>
+      <button id="newChatBtn" class="btn-ghost" title="Новый диалог">+ Новый</button>
+      <button id="logoutBtn" class="btn-ghost" title="Выйти">Выход</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <section class="chat-col">
+      <main id="messages"></main>
+      <footer>
+        <div id="retryBanner">
+          <button id="retryBannerClose" class="btn-ghost">✕</button>
+          <div id="retryBannerBody"></div>
+        </div>
+        <div id="stagePanel">
+          <div class="stage-left">
+            <div class="spinner"></div>
+            <span id="stageLabel">Обработка…</span>
+          </div>
+          <div class="stage-steps">
+            <span id="step-stt" class="step-pill">1. Речь</span>
+            <span id="step-llm" class="step-pill">2. Ответ</span>
+            <span id="step-tts" class="step-pill">3. Озвучка</span>
+          </div>
+        </div>
+        <div id="statusBar"></div>
+        <div class="voice-row">
+          <button id="micBtn">🎤 Нажми и говори по-английски</button>
+        </div>
+        <div class="text-row">
+          <input id="textInput" type="text" placeholder="Или напиши сообщение на английском..." />
+          <button id="sendBtn" class="btn-ghost">Отправить</button>
+        </div>
+      </footer>
+    </section>
+
+    <aside id="fbPanel" class="fb-col">
+      <div class="fb-header">
+        <span>📝 Разбор речи (Feedback)</span>
+        <button id="fbCloseBtn" class="btn-ghost">✕</button>
+      </div>
+      <div id="feedbackList">
+        <div class="fb-empty">Здесь будет появляться разбор твоих речевых и грамматических ошибок в режиме <b>Tutor</b>.</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<audio id="player" preload="none"></audio>
+
+<script>
+const $ = id => document.getElementById(id);
+let currentChatId = null;
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecording = false;
+let isBusy = false;
+let lastUserText = "";
+let lastUserEl = null;
+let lastUserMsgId = null;
+const feedbackByUserMsg = {};
+let fbCount = 0;
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, { credentials: "same-origin", ...opts });
+  if (res.status === 401) {
+    showLogin();
+    throw new Error("Unauthorized");
+  }
+  if (!res.ok) {
+    let msg = `Ошибка ${res.status}`;
+    try { const j = await res.json(); if (j.detail) msg = j.detail; } catch {}
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+function showLogin() {
+  $("appView").style.display = "none";
+  $("loginView").style.display = "flex";
+  $("pwInput").focus();
+}
+
+function showApp() {
+  $("loginView").style.display = "none";
+  $("appView").style.display = "flex";
+}
+
+function setError(text) { $("statusBar").textContent = text || ""; }
+
+function setStage(stage, label, showStt = true) {
+  const panel = $("stagePanel");
+  if (!stage) {
+    panel.classList.remove("visible");
+    return;
+  }
+  panel.classList.add("visible");
+  $("stageLabel").textContent = label || "Обработка…";
+  $("step-stt").style.display = showStt ? "inline-block" : "none";
+
+  const order = ["stt", "llm", "tts"];
+  const idx = order.indexOf(stage);
+  order.forEach((s, i) => {
+    const el = $("step-" + s);
+    el.classList.remove("active", "done");
+    if (i < idx) el.classList.add("done");
+    else if (i === idx) el.classList.add("active");
+  });
+}
+
+function setBusy(busy) {
+  isBusy = busy;
+  $("micBtn").disabled = busy;
+  $("sendBtn").disabled = busy;
+  $("textInput").disabled = busy;
+  if (!busy) setStage(null);
+}
+
+function playAudio(url) {
+  const player = $("player");
+  player.src = url;
+  player.play().catch(() => {
+    setError("Нажми 🔊 на сообщении, чтобы воспроизвести (автозапуск ограничен браузером).");
+  });
+}
+
+function stopAudio() {
+  const player = $("player");
+  player.pause();
+  player.currentTime = 0;
+}
+
+function clearFeedback() {
+  fbCount = 0;
+  $("fbToggleBtn").textContent = "📝 Feedback (0)";
+  $("feedbackList").innerHTML = `<div class="fb-empty">Здесь будет появляться разбор твоих речевых и грамматических ошибок в режиме <b>Tutor</b>.</div>`;
+}
+
+function renderHighlightedText(container, text, mistakes) {
+  container.textContent = "";
+  if (!mistakes || !mistakes.length) {
+    container.textContent = text;
+    return;
+  }
+  const lower = text.toLowerCase();
+  const spans = [];
+  for (const m of mistakes) {
+    if (!m || !m.wrong) continue;
+    const w = String(m.wrong).trim();
+    if (!w) continue;
+    const idx = lower.indexOf(w.toLowerCase());
+    if (idx !== -1) {
+      spans.push({ start: idx, end: idx + w.length, fix: m.fix || "" });
+    }
+  }
+  if (!spans.length) {
+    container.textContent = text;
+    return;
+  }
+  spans.sort((a, b) => a.start - b.start);
+  let pos = 0;
+  for (const sp of spans) {
+    if (sp.start < pos) continue;
+    if (sp.start > pos) container.appendChild(document.createTextNode(text.slice(pos, sp.start)));
+    const el = document.createElement("span");
+    el.className = "mistake";
+    el.textContent = text.slice(sp.start, sp.end);
+    if (sp.fix) el.title = "Правильно: " + sp.fix;
+    container.appendChild(el);
+    pos = sp.end;
+  }
+  if (pos < text.length) container.appendChild(document.createTextNode(text.slice(pos)));
+}
+
+function addFeedback(feedbackText, userQuote = "", meta = null) {
+  if (!feedbackText) return;
+  const list = $("feedbackList");
+  const empty = list.querySelector(".fb-empty");
+  if (empty) empty.remove();
+
+  const hasErrors = meta ? Boolean(meta.has_errors) : true;
+  const mistakes = (meta && Array.isArray(meta.mistakes)) ? meta.mistakes : [];
+
+  const card = document.createElement("div");
+  card.className = "fb-card " + (hasErrors ? "has-err" : "ok");
+
+  const badge = document.createElement("div");
+  badge.className = "fb-badge";
+  badge.textContent = hasErrors ? "📝 Есть поправки" : "✅ Без ошибок";
+  card.appendChild(badge);
+
+  if (userQuote) {
+    const q = document.createElement("div");
+    q.className = "fb-quote";
+    renderHighlightedText(q, userQuote, mistakes);
+    card.appendChild(q);
+  }
+  const body = document.createElement("div");
+  body.textContent = feedbackText;
+  card.appendChild(body);
+  if (meta && meta.corrected) {
+    const corr = document.createElement("div");
+    corr.className = "fb-corrected";
+    const lbl = document.createElement("b");
+    lbl.textContent = "✨ Как лучше сказать: ";
+    corr.appendChild(lbl);
+    corr.appendChild(document.createTextNode(meta.corrected));
+    card.appendChild(corr);
+  }
+  list.appendChild(card);
+  list.scrollTop = list.scrollHeight;
+
+  fbCount += 1;
+  $("fbToggleBtn").textContent = `📝 Feedback (${fbCount})`;
+}
+
+function renderMessage(m, timings = null) {
+  const box = $("messages");
+  const hint = box.querySelector(".empty-hint");
+  if (hint) hint.remove();
+
+  const div = document.createElement("div");
+  div.className = `msg ${m.role}`;
+  const contentEl = document.createElement("div");
+  contentEl.textContent = m.content;
+  div.appendChild(contentEl);
+  if (m.role === "user") {
+    lastUserText = m.content;
+    lastUserEl = contentEl;
+    lastUserMsgId = m.id;
+    const foot = document.createElement("div");
+    foot.className = "msg-footer";
+    const rbtn = document.createElement("button");
+    rbtn.className = "retry-btn";
+    rbtn.textContent = "🔄 Переговорить";
+    rbtn.onclick = () => retryMessage(m.id, m.content);
+    foot.appendChild(rbtn);
+    div.appendChild(foot);
+  }
+
+  if (m.role === "assistant" && m.has_audio) {
+    const foot = document.createElement("div");
+    foot.className = "msg-footer";
+    const btn = document.createElement("button");
+    btn.className = "play-btn";
+    btn.textContent = "🔊 Озвучить";
+    const url = m.audio_url || `/api/audio/${m.id}`;
+    btn.onclick = () => playAudio(url);
+    foot.appendChild(btn);
+
+    const stopBtn = document.createElement("button");
+    stopBtn.className = "stop-btn";
+    stopBtn.textContent = "⏹ Стоп";
+    stopBtn.onclick = () => stopAudio();
+    foot.appendChild(stopBtn);
+
+    if (timings) {
+      const parts = [];
+      if (timings.stt_ms != null) parts.push(`STT ${(timings.stt_ms/1000).toFixed(1)}s`);
+      if (timings.llm_ms != null) parts.push(`LLM ${(timings.llm_ms/1000).toFixed(1)}s`);
+      if (timings.tts_ms != null) parts.push(`TTS ${(timings.tts_ms/1000).toFixed(1)}s`);
+      const span = document.createElement("span");
+      span.textContent = parts.join(" · ");
+      foot.appendChild(span);
+    }
+    div.appendChild(foot);
+  }
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+
+  if (m.role === "assistant" && m.feedback) {
+    const meta = m.feedback_meta || null;
+    if (lastUserMsgId) feedbackByUserMsg[lastUserMsgId] = { text: m.feedback, meta };
+    if (meta && meta.mistakes && meta.mistakes.length && lastUserEl && lastUserText) {
+      renderHighlightedText(lastUserEl, lastUserText, meta.mistakes);
+    }
+    addFeedback(m.feedback, lastUserText, meta);
+  }
+}
+
+function renderEmpty() {
+  $("messages").innerHTML = `<div class="empty-hint">Выбери режим (обычный разговор или с разбором ошибок) и нажми кнопку микрофона внизу.<br><br>Твоя речь распознается, отправится нейросети, а ответ появится здесь и сразу озвучится.</div>`;
+}
+
+async function loadChats(selectId = null) {
+  const chats = await api("/api/chats");
+  const sel = $("chatSelect");
+  sel.innerHTML = "";
+  if (!chats.length) {
+    const created = await api("/api/chats", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: $("modeSelect").value || "free_talk", voice: $("voiceSelect").value || "af_heart" }),
+    });
+    chats.push(created);
+  }
+  for (const c of chats) {
+    const opt = document.createElement("option");
+    opt.value = c.id;
+    opt.textContent = c.title;
+    sel.appendChild(opt);
+  }
+  currentChatId = selectId && chats.some(c => c.id === selectId) ? selectId : chats[0].id;
+  sel.value = currentChatId;
+  await openChat(currentChatId);
+}
+
+async function openChat(chatId) {
+  const data = await api(`/api/chats/${chatId}`);
+  currentChatId = chatId;
+  $("modeSelect").value = data.chat.mode;
+  $("voiceSelect").value = data.chat.voice;
+  $("messages").innerHTML = "";
+  clearFeedback();
+  lastUserText = "";
+  lastUserEl = null;
+  lastUserMsgId = null;
+  if (!data.messages.length) {
+    renderEmpty();
+  } else {
+    for (const m of data.messages) renderMessage(m);
+  }
+}
+
+async function initApp() {
+  try { await api("/api/me"); } catch { return; }
+  showApp();
+  const cfg = await api("/api/config");
+  $("modeSelect").innerHTML = cfg.modes.map(m => `<option value="${m.id}">${m.name}</option>`).join("");
+  $("voiceSelect").innerHTML = cfg.voices.map(v => `<option value="${v.id}">${v.name}</option>`).join("");
+  await loadChats();
+}
+
+async function consumeStream(url, opts, showStt) {
+  $("retryBanner").classList.remove("visible");
+  setError("");
+  setBusy(true);
+  try {
+    const res = await fetch(url, { credentials: "same-origin", ...opts });
+    if (res.status === 401) { showLogin(); return; }
+    if (!res.ok) throw new Error(`Ошибка ${res.status}`);
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split("\n");
+      buf = lines.pop();
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const ev = JSON.parse(line);
+        if (ev.type === "stage") {
+          setStage(ev.stage, ev.label, showStt);
+        } else if (ev.type === "user_message") {
+          renderMessage(ev.message);
+        } else if (ev.type === "done") {
+          renderMessage(ev.assistant_message, ev.timings);
+          playAudio(ev.assistant_message.audio_url);
+        } else if (ev.type === "error") {
+          setError(ev.detail || "Ошибка обработки");
+        }
+      }
+    }
+  } catch (e) {
+    setError(e.message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+$("loginBtn").onclick = async () => {
+  $("loginErr").textContent = "";
+  try {
+    const res = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ password: $("pwInput").value }),
+    });
+    if (!res.ok) { $("loginErr").textContent = "Неверный пароль"; return; }
+    $("pwInput").value = "";
+    await initApp();
+  } catch (e) { $("loginErr").textContent = e.message; }
+};
+$("pwInput").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+
+$("logoutBtn").onclick = async () => {
+  await fetch("/api/logout", { method: "POST", credentials: "same-origin" });
+  showLogin();
+};
+
+$("newChatBtn").onclick = async () => {
+  const created = await api("/api/chats", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode: $("modeSelect").value, voice: $("voiceSelect").value }),
+  });
+  await loadChats(created.id);
+};
+
+$("chatSelect").onchange = () => openChat($("chatSelect").value);
+$("fbToggleBtn").onclick = () => $("fbPanel").classList.toggle("open");
+$("fbCloseBtn").onclick = () => $("fbPanel").classList.remove("open");
+
+async function sendText() {
+  const text = $("textInput").value.trim();
+  if (!text || isBusy) return;
+  $("textInput").value = "";
+  setStage("llm", "Отправляю сообщение…", false);
+  await consumeStream(`/api/chats/${currentChatId}/text_stream`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, mode: $("modeSelect").value, voice: $("voiceSelect").value }),
+  }, false);
+}
+$("sendBtn").onclick = sendText;
+$("textInput").addEventListener("keydown", e => { if (e.key === "Enter") sendText(); });
+
+function pickMimeType() {
+  const types = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+  for (const t of types) {
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
+  }
+  return "";
+}
+
+$("micBtn").onclick = async () => {
+  if (isBusy) return;
+  if (!isRecording) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = pickMimeType();
+      mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+        const ext = (blob.type.includes("mp4") ? "m4a" : blob.type.includes("ogg") ? "ogg" : "webm");
+        const fd = new FormData();
+        fd.append("audio", blob, `speech.${ext}`);
+        fd.append("mode", $("modeSelect").value);
+        fd.append("voice", $("voiceSelect").value);
+        setStage("stt", "Загружаю и распознаю речь…", true);
+        await consumeStream(`/api/chats/${currentChatId}/voice_stream`, { method: "POST", body: fd }, true);
+      };
+      mediaRecorder.start();
+      isRecording = true;
+      setError("");
+      $("micBtn").classList.add("recording");
+      $("micBtn").textContent = "⏹ Остановить и отправить";
+    } catch (e) {
+      setError("Нет доступа к микрофону: " + e.message);
+    }
+  } else {
+    isRecording = false;
+    $("micBtn").classList.remove("recording");
+    $("micBtn").textContent = "🎤 Нажми и говори по-английски";
+    if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+  }
+};
+
+$("retryBannerClose").onclick = () => $("retryBanner").classList.remove("visible");
+
+async function retryMessage(msgId, oldText) {
+  if (isBusy || isRecording) return;
+  const savedFb = feedbackByUserMsg[msgId];
+  try {
+    await api(`/api/chats/${currentChatId}/retry_from/${msgId}`, { method: "POST" });
+    await openChat(currentChatId);
+    const body = $("retryBannerBody");
+    body.textContent = "";
+    const line1 = document.createElement("div");
+    line1.innerHTML = "<b>🔄 Переговори фразу правильно:</b> ";
+    const q = document.createElement("span");
+    renderHighlightedText(q, oldText, savedFb && savedFb.meta ? savedFb.meta.mistakes : []);
+    line1.appendChild(q);
+    body.appendChild(line1);
+    if (savedFb && savedFb.meta && savedFb.meta.corrected) {
+      const lineC = document.createElement("div");
+      lineC.className = "fb-corrected";
+      const lbl = document.createElement("b");
+      lbl.textContent = "✨ Как лучше сказать: ";
+      lineC.appendChild(lbl);
+      lineC.appendChild(document.createTextNode(savedFb.meta.corrected));
+      body.appendChild(lineC);
+    } else if (savedFb && savedFb.text) {
+      const line2 = document.createElement("div");
+      line2.style.marginTop = "4px";
+      line2.style.color = "#9aa5b8";
+      line2.textContent = savedFb.text;
+      body.appendChild(line2);
+    }
+    $("retryBanner").classList.add("visible");
+    $("micBtn").click();
+  } catch (e) {
+    setError(e.message);
+  }
+}
+
+initApp();
+</script>
+</body>
+</html>
